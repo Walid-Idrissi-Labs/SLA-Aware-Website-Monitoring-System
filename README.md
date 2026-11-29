@@ -46,10 +46,10 @@ The checks table uses a composite key (project ID partition, timestamp sort) for
 
 ### Why split the API across two Lambdas ?
 
-The API Lambda is read-only. It cannot create incidents, delete checks, or send emails. 
-The Project Manager Lambda only touches users and projects. 
+The API Lambda only reads. It cannot write to any table or bucket, or send emails; its one other grant is invoking the Report Generator, to rebuild a missing report file. 
+The Project Manager Lambda writes only users and projects, and invokes the Report Generator for on-demand reports. 
 
-If the read path is compromised, the blast radius is limited. This separation also makes permissions explicit and auditable.
+If the read path is compromised, the blast radius is limited (the [threat model](docs/threat-model.md#lambdas-and-aws) lists the exceptions). This separation also makes permissions explicit and auditable.
 
 ### Why Terraform Cloud
 
@@ -87,13 +87,21 @@ Each Lambda has a dedicated IAM role scoped to the exact tables and actions it n
 
 ## Security
 
-- **IAM** : No shared roles. No wildcards on DynamoDB or S3. Each Lambda policy references exact table ARNs and S3 prefixes. The API Lambda has zero write permissions.
+- **IAM** : No shared roles. No wildcards on DynamoDB or S3. Each Lambda policy references exact table ARNs and S3 prefixes. The API Lambda has no write permission on any table or bucket.
 
 - **Authentication** : Cognito handles registration, verification, password policies, and token issuance. Google OAuth is wired in as an IdP.
 
-- **API Gateway** : JWT authorizer validates tokens against Cognito's JWKS before any request reaches a Lambda. The Lambda receives the authenticated user's identity in the request context.
+- **API Gateway** : JWT authorizer validates tokens against Cognito's JWKS before any request other than `GET /health` reaches a Lambda. The Lambda receives the authenticated user's identity in the request context.
 
 - **Input handling** : The write path validates every field (URL scheme, email syntax, threshold ranges and types) and all user-controlled values are HTML-escaped before they are rendered into alert emails or the S3 HTML reports.
+
+---
+
+## Further reading
+
+- [Architecture decisions](docs/decisions.md) : why each part is built the way it is, what else was considered, and when to revisit it.
+- [Threat model](docs/threat-model.md) : the trust boundaries, what protects each one, the risks accepted, and what public use would still require.
+- [Evidence ledger](docs/evidence.md) : what has been verified live, what only tests show, and what is estimated or unverified.
 
 ---
 
