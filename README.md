@@ -77,9 +77,9 @@ Each Lambda has a dedicated IAM role scoped to the exact tables and actions it n
 
 | Function | Trigger | Responsibility [see diagram](./assets/AWS_Architecture.png) | IAM Scope |
 |----------|---------|----------------|-----------|
-| **Monitor** | EventBridge (1 min) | HTTP checks, write checks, alert on status change | Read projects, update projects (run claim, day tally, TLS cert), write checks, send SES, read SSM |
+| **Monitor** | EventBridge (1 min) | HTTP checks, write checks, alert on status change | Read projects, update projects (run claim, day tally, TLS cert), read/write checks, send SES, read SSM |
 | **SLA Processor** | EventBridge (hourly) | Detect consecutive failures, create/close incidents | Read projects/checks, manage incidents |
-| **Report Generator** | EventBridge (Mon 08:00 UTC) + invoked on demand and to rebuild | Aggregate metrics, evaluate thresholds, generate and email reports | Read projects/checks/incidents, write reports, write S3, send SES, read SSM |
+| **Report Generator** | EventBridge (Mon 08:00 UTC) + invoked on demand and to rebuild | Aggregate metrics, evaluate thresholds, generate and email reports | Read projects/checks/incidents, read/write reports, write S3, send SES, read SSM |
 | **API** | API Gateway | Read-only dashboard data | Read all tables (including GSI), read S3 reports, invoke Report Generator |
 | **Project Manager** | API Gateway | User and project CRUD, on-demand reports | Read/write users and projects, query the user index (endpoint limit), invoke Report Generator |
 
